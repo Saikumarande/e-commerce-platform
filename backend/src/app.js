@@ -1,0 +1,14 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import api from './routes/api.js';
+const app=express();
+app.use(helmet({contentSecurityPolicy:false})); app.use(cors({origin:process.env.FRONTEND_ORIGIN||'http://localhost:3000',credentials:true})); app.use(express.json({limit:'100kb'})); app.use(cookieParser()); app.use(rateLimit({windowMs:15*60*1000,max:300,standardHeaders:true}));
+app.use('/api/v1',api);
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../frontend'); app.use(express.static(root)); app.get('*',(req,res)=>res.sendFile(path.join(root,'index.html')));
+app.use((err,req,res,next)=>{console.error({message:err.message,method:req.method,path:req.path});res.status(500).json({error:'Something went wrong. Please try again.'});});
+export default app;

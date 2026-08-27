@@ -1,0 +1,12 @@
+import dotenv from 'dotenv';
+import bcrypt from 'bcryptjs';
+import { query, pool } from '../src/config/db.js';
+dotenv.config();
+const email = process.env.ADMIN_EMAIL;
+const password = process.env.ADMIN_PASSWORD;
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is missing. Copy .env.example to .env or run this command with Docker environment variables.');
+if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD in .env for this one-time command.');
+const hash = await bcrypt.hash(password, 12);
+await query(`INSERT INTO users (customer_id, first_name, last_name, email, password_hash, role, email_verified) VALUES ('ADM-' || upper(substr(md5(random()::text),1,8)), 'Store', 'Administrator', $1, $2, 'admin', true) ON CONFLICT (email) DO UPDATE SET password_hash=EXCLUDED.password_hash, role='admin', updated_at=now()`, [email, hash]);
+console.log(`Admin account ready for ${email}`);
+await pool.end();
